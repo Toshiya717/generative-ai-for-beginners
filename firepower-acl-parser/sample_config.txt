@@ -1,0 +1,63 @@
+! ============================================================
+! Cisco Firepower/ASA サンプルコンフィグレーション
+! ============================================================
+
+! --- Network Objects ---
+object network obj-net-server-farm
+ subnet 192.168.1.0 255.255.255.0
+
+object network obj-host-web1
+ host 10.1.1.1
+
+object network obj-host-web2
+ host 10.1.1.2
+
+object network obj-net-dmz
+ subnet 172.16.0.0 255.255.255.128
+
+object network obj-range-mgmt
+ range 192.168.100.1 192.168.100.10
+
+! --- Service Objects ---
+object service obj-svc-http
+ service tcp destination eq www
+
+object service obj-svc-https
+ service tcp destination eq https
+
+object service obj-svc-ssh
+ service tcp destination eq ssh
+
+! --- Service Object-Groups ---
+object-group service og-svc-web
+ service-object tcp destination eq www
+ service-object tcp destination eq https
+
+object-group service og-svc-mgmt
+ service-object tcp destination eq ssh
+ service-object tcp destination eq 22
+ group-object og-svc-web
+
+! --- Network Object-Groups ---
+object-group network og-net-clients
+ network-object host 172.16.0.1
+ network-object host 172.16.0.3
+ network-object 172.16.1.0 255.255.255.0
+
+object-group network og-net-servers
+ network-object object obj-net-server-farm
+ network-object object obj-host-web1
+ network-object object obj-host-web2
+
+object-group network og-net-all-internal
+ group-object og-net-clients
+ group-object og-net-servers
+
+! --- Access Lists ---
+access-list ACL-OUTSIDE extended permit object-group og-svc-web object-group og-net-clients object-group og-net-servers
+
+access-list ACL-OUTSIDE extended permit object-group og-svc-mgmt any object-group og-net-all-internal
+
+access-list ACL-INSIDE extended permit tcp object-group og-net-servers any eq www
+
+access-list ACL-INSIDE extended deny ip any any
